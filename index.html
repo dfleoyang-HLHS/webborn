@@ -52,6 +52,15 @@
   .chip.on::before{content:"✓";font-weight:700}
   .chip .sw{width:14px;height:14px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.1)}
   .hint{font-size:.85rem;color:var(--muted);margin-top:6px;min-height:1.2em}
+  .chip .lim{font-size:.72rem;border-radius:5px;padding:0 4px;margin-left:2px;font-weight:600}
+  .chip .lim.gs{background:#fef3c7;color:#92400e}
+  .chip .lim.all{background:#e0f2fe;color:#075985}
+  .limits{margin-top:12px;border-radius:10px;padding:10px 14px;font-size:.88rem;background:#fffbeb;border:1px solid #fde68a;color:#78350f}
+  .limits.quiet{background:#f9fafb;border-color:var(--line);color:var(--muted)}
+  .limits b.t{display:block;margin-bottom:4px}
+  .limits ul{margin:4px 0 0;padding-left:20px}
+  .limits li{margin:2px 0}
+  .limits a{color:inherit;font-weight:600}
   .field{display:flex;flex-direction:column;gap:4px;margin-top:10px}
   .field label{font-weight:600;font-size:.92rem}
   .field input,.field select,.field textarea{font:inherit;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}
@@ -452,6 +461,27 @@ const STEPS = [
     ]},
 ];
 
+/* =========================================================
+   部署限制提醒：key 為選項按鈕文字
+   gs  = 以「嵌入程式碼」放到 Google Sites 時可能受限制
+   all = 不論部署方式都要注意
+   ========================================================= */
+const LIMITS = {
+  '單頁捲動式': ['gs','Google Sites 的嵌入框高度固定，長頁面會在框內再出現捲軸。請把嵌入框拉長，或改選「分頁籤式」「步驟引導式」。'],
+  '簡報翻頁式': ['gs','嵌入 Google Sites 後，學生要先點一下網頁，方向鍵才有作用；請確認畫面上也有「上一頁／下一頁」按鈕。'],
+  '導覽列': ['gs','嵌入 Google Sites 後，導覽列只會固定在嵌入框內，不會跟著整個 Google Sites 頁面移動。'],
+  '回到頂端按鈕': ['gs','嵌入 Google Sites 後，只能回到嵌入框的頂端。'],
+  '錄音回答': ['gs','需要麥克風權限，以「嵌入程式碼」放到 Google Sites 時很可能無法錄音。請改用 GitHub Pages 或方法 B，並保留「文字輸入」作為替代。'],
+  '一鍵複製成果': ['gs','複製到剪貼簿在 Google Sites 嵌入框中可能被阻擋。請在提示詞中要求「複製失敗時改為顯示文字讓學生自行選取複製」。'],
+  '下載作答紀錄': ['gs','下載檔案在 Google Sites 嵌入框中可能被阻擋。建議搭配「一鍵複製成果」或 Google 表單繳交。'],
+  '列印／存 PDF': ['gs','在 Google Sites 嵌入框中，列印功能可能無法開啟，或只印出嵌入框的範圍。'],
+  '徽章與星星': ['gs','徽章需要存在瀏覽器中；嵌入 Google Sites 時可能無法保存，重新整理後會消失。'],
+  '文字朗讀': ['all','朗讀使用裝置內建的語音，聲音與是否有中文語音會因電腦、手機而不同，請在學生的裝置上實際測試。'],
+  '發音朗讀': ['all','朗讀使用裝置內建的英文語音，聲音品質因裝置而不同，請在學生的裝置上實際測試。'],
+  '聽力練習': ['all','聽力題使用裝置內建語音，請在學生的裝置上實際測試；若需要真人錄音，需另外準備音檔。'],
+  '地圖標示': ['all','為了不依賴外部服務，地圖會是簡化的示意圖，精確度有限，請自行確認位置是否正確。'],
+};
+
 const TOOLS = {
   gemini: { name:'Gemini',
     tip:'在 Gemini 輸入框下方點選「Canvas」後再貼上提示詞，就能在右側直接預覽網頁；不滿意可以繼續用文字要求修改。',
@@ -508,6 +538,7 @@ function renderSteps(){
         <div class="field"><label for="note-${step.id}">其他補充（選填）</label>
           <textarea id="note-${step.id}" rows="2" data-note="${step.id}" placeholder="想到其他需求，直接用自己的話寫下來">${esc(notes[step.id]||'')}</textarea></div>
         <div class="hint" id="hint-${step.id}">💡 把滑鼠移到按鈕上，可以看到它會寫進提示詞的內容。</div>
+        ${limitsHTML(step)}
         <div class="step-foot">
           <button type="button" class="btn light" data-clear="${i}">清除本區</button>
           ${i>0?`<button type="button" class="btn" data-go="${i-1}">← 上一步</button>`:''}
@@ -518,6 +549,37 @@ function renderSteps(){
     wrap.appendChild(el);
   });
   renderStepper();
+}
+
+function limBadge(label){
+  const L = LIMITS[label]; if(!L) return '';
+  return L[0]==='gs' ? '<span class="lim gs" aria-label="Google Sites 可能受限">⚠ Sites</span>'
+                     : '<span class="lim all" aria-label="使用前請測試">ℹ 測試</span>';
+}
+function limitsHTML(step){
+  // 本區所有選項中有限制的，以及已選的
+  const all = [], picked = [];
+  step.groups.forEach(g=>{
+    if(!['single','multi','dependent'].includes(g.type)) return;
+    const v = state[g.key];
+    (optionsOf(g)||[]).forEach(o=>{
+      if(!LIMITS[o[0]]) return; all.push(o[0]);
+      const on = Array.isArray(v) ? v.includes(o[0]) : v===o[0];
+      if(on) picked.push(o[0]);
+    });
+  });
+  if(!all.length) return '';
+  if(!picked.length){
+    const has = t => all.some(x=>LIMITS[x][0]===t), tag = t => `<span class="chip" style="display:inline;padding:0;border:0">${limBadge(all.find(x=>LIMITS[x][0]===t))}</span>`;
+    const msgs = [];
+    if(has('gs')) msgs.push(`標有 ${tag('gs')} 的選項，以「嵌入程式碼」放到 Google Sites 時可能受限制`);
+    if(has('all')) msgs.push(`標有 ${tag('all')} 的選項，請在學生的裝置上實際測試`);
+    return `<div class="limits quiet"><b class="t">🌐 部署提醒</b>${msgs.join('；')}。選取後這裡會顯示詳細說明。</div>`;
+  }
+  const gs = picked.some(x=>LIMITS[x][0]==='gs');
+  return `<div class="limits"><b class="t">🌐 部署提醒：你選擇的項目需要注意</b><ul>${
+    picked.map(x=>`<li><b>${esc(x)}</b>：${esc(LIMITS[x][1])}</li>`).join('')}</ul>${
+    gs?'<div style="margin-top:4px">👉 若要用 Google Sites，建議採用 <a href="#deploy">方法 B（先部署 GitHub Pages 再嵌入）</a>，功能最完整。</div>':''}</div>`;
 }
 
 function groupHTML(g){
@@ -538,7 +600,7 @@ function groupHTML(g){
       const on = multi ? (v||[]).includes(o[0]) : (g.key==='subject'? v===o[1] : v===o[0]);
       return `<button type="button" class="chip${on?' on':''}" aria-pressed="${on}" title="${esc(o[1])}"
         data-key="${g.key}" data-val="${esc(g.key==='subject'?o[1]:o[0])}" data-multi="${multi}" data-desc="${esc(o[1])}">
-        ${o[2]?`<span class="sw" style="background:${o[2]}"></span>`:''}${esc(o[0])}</button>`;}).join('')}</div></div>`;
+        ${o[2]?`<span class="sw" style="background:${o[2]}"></span>`:''}${esc(o[0])}${limBadge(o[0])}</button>`;}).join('')}</div></div>`;
 }
 
 function renderStepper(){
@@ -674,7 +736,9 @@ document.addEventListener('click', e=>{
 });
 document.addEventListener('mouseover', e=>{
   const c = e.target.closest('.chip'); if(!c) return;
-  const h = c.closest('.step-body').querySelector('.hint'); if(h) h.textContent = '📝 '+c.dataset.desc;
+  const h = c.closest('.step-body').querySelector('.hint'); if(!h) return;
+  const lab = LIMITS[c.dataset.val] ? c.dataset.val : null;
+  h.textContent = '📝 '+c.dataset.desc + (lab ? `　｜　${LIMITS[lab][0]==='gs'?'⚠ Google Sites：':'ℹ 提醒：'}${LIMITS[lab][1]}` : '');
 });
 document.addEventListener('input', e=>{
   const t=e.target;
