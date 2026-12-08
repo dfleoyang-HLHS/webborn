@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>教學網頁提示詞產生器｜WebBorn</title>
+<style>
+  :root{
+    --bg:#f5f6fa; --card:#ffffff; --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb;
+    --brand:#4f46e5; --brand-soft:#eef2ff; --ok:#059669; --ok-soft:#ecfdf5; --warn:#b45309;
+    --code-bg:#0f172a; --code-ink:#e2e8f0; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;font-size:16px}
+  button{font:inherit;cursor:pointer}
+  header.top{background:linear-gradient(120deg,#4f46e5,#7c3aed);color:#fff;padding:18px 24px}
+  header.top h1{margin:0;font-size:1.45rem;letter-spacing:.02em}
+  header.top p{margin:4px 0 0;opacity:.92;font-size:.95rem}
+  .howto{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .howto span{background:rgba(255,255,255,.16);border-radius:999px;padding:3px 12px;font-size:.88rem}
+  .head-actions{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+  .head-actions button{background:#fff;color:var(--brand);border:0;border-radius:999px;padding:5px 14px;font-weight:600;font-size:.9rem}
+  .head-actions button.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6)}
+
+  main{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,44%);gap:20px;padding:20px 24px;max-width:1500px;margin:0 auto}
+  /* 左側：流程區塊 */
+  .stepper{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+  .stepper button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font-size:.85rem;color:var(--muted)}
+  .stepper button.done{border-color:var(--ok);color:var(--ok);background:var(--ok-soft)}
+  .stepper button.active{border-color:var(--brand);color:#fff;background:var(--brand)}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:14px;overflow:hidden;transition:box-shadow .2s}
+  .step.open{box-shadow:0 6px 24px rgba(79,70,229,.12);border-color:#c7d2fe}
+  .step-head{display:flex;align-items:center;gap:12px;padding:14px 18px;width:100%;background:none;border:0;text-align:left}
+  .step-no{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand);font-weight:700}
+  .step.has .step-no{background:var(--ok);color:#fff}
+  .step-title{font-weight:700;font-size:1.08rem}
+  .step-sub{color:var(--muted);font-size:.88rem}
+  .step-sum{margin-left:auto;font-size:.82rem;color:var(--ok);white-space:nowrap}
+  .chev{color:var(--muted);transition:transform .2s}
+  .step.open .chev{transform:rotate(90deg)}
+  .step-body{display:none;padding:0 18px 16px;border-top:1px dashed var(--line)}
+  .step.open .step-body{display:block}
+  .udl{display:inline-block;font-size:.75rem;background:#fef3c7;color:var(--warn);border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:middle}
+  .group{margin-top:14px}
+  .group-label{font-weight:600;font-size:.95rem;margin-bottom:6px}
+  .group-label small{color:var(--muted);font-weight:400;margin-left:4px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;font-size:.92rem;color:var(--ink);text-align:left;transition:all .15s;display:flex;align-items:center;gap:6px}
+  .chip:hover{border-color:#a5b4fc;background:#fafaff}
+  .chip.on{border-color:var(--brand);background:var(--brand-soft);color:#3730a3;font-weight:600}
+  .chip.on::before{content:"✓";font-weight:700}
+  .chip .sw{width:14px;height:14px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.1)}
+  .hint{font-size:.85rem;color:var(--muted);margin-top:6px;min-height:1.2em}
+  .field{display:flex;flex-direction:column;gap:4px;margin-top:10px}
+  .field label{font-weight:600;font-size:.92rem}
+  .field input,.field select,.field textarea{font:inherit;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}
+  .field input:focus,.field select:focus,.field textarea:focus,.chip:focus-visible,button:focus-visible{outline:3px solid #a5b4fc;outline-offset:1px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .step-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+  .btn{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:7px 16px;font-weight:600}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .btn.light{color:var(--muted)}
+  .empty-subject{color:var(--muted);font-size:.9rem;padding:8px 0}
+
+  /* 右側：提示詞 */
+  aside.panel{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .panel-head{padding:14px 16px;border-bottom:1px solid var(--line)}
+  .panel-head h2{margin:0;font-size:1.1rem}
+  .progress{height:6px;background:var(--line);border-radius:6px;margin-top:8px;overflow:hidden}
+  .progress i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+  .prog-text{font-size:.82rem;color:var(--muted);margin-top:4px}
+  .tools{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .tools button{border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;font-size:.86rem}
+  .tools button.on{border-color:var(--brand);background:var(--brand);color:#fff}
+  .tool-tip{font-size:.84rem;background:#f0f9ff;border:1px solid #bae6fd;color:#075985;border-radius:8px;padding:8px 10px;margin-top:8px}
+  .prompt-wrap{flex:1;overflow:auto;background:var(--code-bg);transition:box-shadow .3s}
+  .prompt-wrap.flash{box-shadow:inset 0 0 0 3px #818cf8}
+  pre#prompt{margin:0;padding:16px;color:var(--code-ink);white-space:pre-wrap;word-break:break-word;font-family:"Noto Sans TC","Microsoft JhengHei",ui-monospace,monospace;font-size:.88rem;line-height:1.7}
+  pre#prompt .h{color:#a5b4fc;font-weight:700}
+  pre#prompt .todo{color:#64748b;font-style:italic}
+  pre#prompt .new{background:rgba(129,140,248,.25);border-radius:3px}
+  .panel-foot{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .panel-foot .count{margin-left:auto;font-size:.8rem;color:var(--muted)}
+  details.deploy{border-top:1px solid var(--line);padding:10px 16px;font-size:.9rem}
+  details.deploy summary{font-weight:700;cursor:pointer;color:var(--brand)}
+  details.deploy ol{padding-left:20px;margin:8px 0}
+  details.deploy code{background:var(--brand-soft);padding:0 4px;border-radius:4px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#111827;color:#fff;padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:all .25s;z-index:50}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .fab{display:none}
+
+  @media (max-width: 960px){
+    main{grid-template-columns:1fr;padding:14px}
+    aside.panel{position:static;max-height:none}
+    .prompt-wrap{max-height:70vh}
+    .fab{display:block;position:fixed;right:16px;bottom:16px;background:var(--brand);color:#fff;border:0;border-radius:999px;padding:10px 16px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.2);z-index:40}
+    .row2{grid-template-columns:1fr}
+    .toast{bottom:76px}
+    .step-sum{display:none}
+  }
+  @media print{ header.top,.stepper,.fab,main>section{display:none} main{display:block} aside.panel{position:static;max-height:none;border:0} .prompt-wrap{background:#fff} pre#prompt{color:#000} }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>🧩 教學網頁提示詞產生器</h1>
+  <p>不用會寫程式！在左邊點選需求，右邊會自動組成完整的提示詞（Prompt），複製後貼到 AI 工具，就能生成你的教學網頁。</p>
+  <div class="howto">
+    <span>① 左側依序點選 7 個區塊</span>
+    <span>② 右側即時產生提示詞</span>
+    <span>③ 複製並貼到 Gemini／Claude／NotebookLM</span>
+    <span>④ 部署到 GitHub Pages</span>
+  </div>
+  <div class="head-actions">
+    <button type="button" id="loadDemo">載入範例（國文）</button>
+    <button type="button" class="ghost" id="resetAll">全部重設</button>
+  </div>
+</header>
+
+<main>
+  <section aria-label="流程區塊">
+    <nav class="stepper" id="stepper" aria-label="快速跳到區塊"></nav>
+    <div id="steps"></div>
+  </section>
+
+  <aside class="panel" id="panel" aria-label="完整提示詞">
+    <div class="panel-head">
+      <h2>📋 完整提示詞</h2>
+      <div class="progress"><i id="progBar"></i></div>
+      <div class="prog-text" id="progText">已完成 0 / 7 個區塊</div>
+      <div class="tools" id="tools" role="group" aria-label="選擇要使用的 AI 工具"></div>
+      <div class="tool-tip" id="toolTip"></div>
+    </div>
+    <div class="prompt-wrap" id="promptWrap"><pre id="prompt" aria-live="polite"></pre></div>
+    <div class="panel-foot">
+      <button type="button" class="btn primary" id="copyBtn">📋 複製提示詞</button>
+      <button type="button" class="btn" id="dlBtn">⬇ 下載 .txt</button>
+      <span class="count" id="count"></span>
+    </div>
+    <details class="deploy">
+      <summary>🚀 網頁做好了？部署到 GitHub Pages</summary>
+      <ol>
+        <li>請 AI 給你完整程式碼，用記事本貼上後存成 <code>index.html</code>（編碼選 UTF-8），先用瀏覽器打開確認。</li>
+        <li>登入 GitHub，右上角「＋」→ <b>New repository</b>，輸入名稱（建議英文，例如 <code>poem-quiz</code>），選 <b>Public</b>，按 <b>Create repository</b>。</li>
+        <li>在新的 repository 頁面點 <b>uploading an existing file</b>（或 <b>Add file → Upload files</b>），拖入 <code>index.html</code>，按 <b>Commit changes</b>。</li>
+        <li>進入 <b>Settings → Pages</b>，Source 選 <b>Deploy from a branch</b>，Branch 選 <b>main</b>、資料夾選 <b>/ (root)</b>，按 <b>Save</b>。</li>
+        <li>等 1～2 分鐘重新整理，頁面上方會出現網址：<code>https://你的帳號.github.io/repository名稱/</code>，把它分享給學生即可。</li>
+      </ol>
+      <div style="color:var(--muted);font-size:.84rem">之後要修改：在 repository 中點 <code>index.html</code> → 鉛筆圖示編輯，或重新上傳同名檔案覆蓋，幾分鐘後網址內容就會更新。</div>
+    </details>
+  </aside>
+</main>
+
+<button type="button" class="fab" id="fab">查看提示詞 ↓</button>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* =========================================================
+   設定資料：每個選項為 [按鈕文字, 寫進提示詞的說明]
+   教師或助教若想新增選項，只要在對應陣列中加一行即可。
+   ========================================================= */
+const SUBJECT_FEATURES = {
+  '國文': [
+    ['字音字形練習','字音字形練習：顯示題目字詞，讓學生辨別正確讀音或字形，並即時回饋'],
+    ['詞語／成語解釋','詞語與成語解釋卡：點選詞語即可看到解釋、出處與例句'],
+    ['文本段落賞析','文本段落賞析：逐段呈現課文，每段旁邊可展開「段落大意」與「賞析重點」'],
+    ['修辭辨識','修辭辨識練習：提供例句，讓學生判斷使用的修辭法並說明理由'],
+    ['作者與背景','作者與寫作背景介紹：以卡片或時間軸呈現作者生平與時代背景'],
+    ['文言白話對照','文言文與白話翻譯對照：原文與譯文並排，可切換顯示或隱藏譯文'],
+    ['閱讀理解提問','閱讀理解提問：依「擷取訊息、廣泛理解、發展解釋、省思評鑑」層次設計提問'],
+  ],
+  '數學': [
+    ['解題步驟拆解','解題步驟拆解：例題可一步一步展開，每一步附上說明'],
+    ['互動圖形','互動圖形：用 SVG 或 Canvas 繪製圖形，學生拖動或調整數值後圖形即時改變'],
+    ['函數／座標平面','座標平面操作：可調整參數，觀察函數圖形或點的位置變化'],
+    ['隨機出題練習','隨機出題練習：由程式隨機產生數字出題，可無限練習並即時判斷對錯'],
+    ['公式推導','公式推導說明：以圖解與文字逐步說明公式的由來'],
+    ['統計圖表','統計圖表：學生輸入資料後自動畫出長條圖或折線圖'],
+    ['常見錯誤提醒','常見錯誤提醒：針對學生容易犯的錯誤，提供說明與比較'],
+  ],
+  '英文': [
+    ['單字卡','單字卡：正面英文、背面中文與例句，點擊翻面'],
+    ['發音朗讀','發音朗讀：使用瀏覽器內建語音（Web Speech API，語言設為 en-US）朗讀單字與句子'],
+    ['文法說明','文法重點說明：以表格與例句呈現，並標示關鍵結構'],
+    ['克漏字練習','克漏字練習：短文中挖空，學生選擇或輸入正確答案'],
+    ['句子重組','句子重組：將打散的單字拖拉排列成正確句子'],
+    ['情境對話','情境對話：呈現生活情境對話，可逐句朗讀與顯示中文翻譯'],
+    ['聽力練習','聽力練習：先播放語音再作答，可重複播放'],
+  ],
+  '社會': [
+    ['時間軸','互動時間軸：依年代排列事件，點選事件可展開說明'],
+    ['地圖標示','地圖標示：以簡易 SVG 地圖或示意圖標出地點，點選地點顯示說明（不使用外部地圖服務）'],
+    ['人物卡','歷史人物卡：呈現人物的生平、貢獻與重要事件'],
+    ['因果關係圖','事件因果關係圖：以流程圖呈現「背景→經過→影響」'],
+    ['議題正反觀點','議題正反觀點：並列呈現不同立場的論點，讓學生比較與判斷'],
+    ['資料判讀','資料判讀練習：提供圖表或史料，讓學生回答判讀問題'],
+    ['名詞概念卡','重要名詞概念卡：解釋課本中的關鍵概念並舉例'],
+  ],
+  '自然': [
+    ['實驗步驟','實驗步驟流程：依序呈現步驟、器材與注意事項，可逐步勾選完成'],
+    ['模擬實驗','模擬實驗：用滑桿調整變因（如溫度、質量、角度），觀察結果的變化'],
+    ['構造圖標示','構造圖標示：以 SVG 示意圖呈現構造，點選部位顯示名稱與功能'],
+    ['概念關係圖','科學概念關係圖：以圖示呈現概念之間的關係'],
+    ['觀察紀錄表','觀察紀錄表：學生可輸入觀察數據，自動整理成表格'],
+    ['單位換算','單位換算練習：提供換算工具與練習題'],
+    ['生活中的科學','生活中的科學：每個概念搭配生活實例說明'],
+  ],
+  '不分科': [
+    ['概念說明卡','概念說明卡：重要概念以卡片呈現，點擊展開說明'],
+    ['名詞解釋','名詞解釋區：整理單元中的關鍵名詞'],
+    ['小測驗','單元小測驗：在學習後提供 5～10 題檢核練習'],
+    ['學習單','線上學習單：題目與作答欄位，完成後可下載或列印'],
+    ['討論提問','討論提問：提供開放式問題，引導學生思考與討論'],
+    ['重點整理','重點整理：以條列或心智圖方式整理單元重點'],
+  ],
+};
+
+const STEPS = [
+  { id:'layout', title:'版面骨架', sub:'決定網頁的整體結構，就像房子的格局。',
+    groups:[
+      { key:'layoutType', label:'版面類型', note:'單選', type:'single', options:[
+        ['單頁捲動式','單頁捲動式：所有內容在同一頁，由上往下捲動閱讀，段落之間清楚分隔'],
+        ['分頁籤式','分頁籤式：上方有分頁籤（例如：學習、練習、挑戰），點選後切換內容，不需換頁'],
+        ['卡片網格式','卡片網格式：內容以卡片方式排成網格，每張卡片是一個主題或活動'],
+        ['步驟引導式','步驟引導式：一次只顯示一個步驟，學生按「下一步」逐步完成學習'],
+        ['側邊選單式','側邊選單式：左側為章節選單、右側顯示內容；手機版改為上方可收合的選單'],
+        ['簡報翻頁式','簡報翻頁式：像投影片一樣一頁一頁翻，可用方向鍵切換，適合上課投影講解'],
+      ]},
+      { key:'layoutParts', label:'需要的區塊', note:'可複選', type:'multi', options:[
+        ['標題橫幅','頁首有醒目的單元標題與副標題'],
+        ['學習目標區','開頭清楚列出本單元的學習目標'],
+        ['導覽列','固定在上方的導覽選單，可快速跳到各區塊'],
+        ['進度指示','顯示學生目前的學習進度'],
+        ['重點整理區','單元最後提供重點摘要'],
+        ['頁尾資訊','頁尾顯示製作教師、學校與日期（請預留文字讓教師自行修改）'],
+        ['回到頂端按鈕','提供「回到頂端」按鈕'],
+      ]},
+    ]},
+  { id:'style', title:'視覺風格', sub:'決定網頁給人的感覺：顏色、氣氛與質感。',
+    groups:[
+      { key:'styleTone', label:'整體風格', note:'單選', type:'single', options:[
+        ['清新簡約','清新簡約：大量留白、線條簡潔、色彩柔和，閱讀不受干擾'],
+        ['活潑童趣','活潑童趣：圓角、明亮色彩、搭配 emoji 圖示，適合國小或國中學生'],
+        ['溫暖手繪','溫暖手繪：米色紙張質感背景、手寫感標題，親切溫暖'],
+        ['科技未來','科技未來：深色背景搭配亮色點綴，具科技感'],
+        ['典雅人文','典雅人文：沉穩配色、標題使用明體（襯線字），帶有書卷氣息'],
+        ['自然清新','自然清新：綠色與大地色系，適合自然與生態主題'],
+      ]},
+      { key:'styleColor', label:'主色調', note:'單選', type:'single', swatch:true, options:[
+        ['海洋藍','主色調為海洋藍（例如 #2563eb），並搭配協調的輔助色','#2563eb'],
+        ['森林綠','主色調為森林綠（例如 #16a34a），並搭配協調的輔助色','#16a34a'],
+        ['活力橘','主色調為活力橘（例如 #ea580c），並搭配協調的輔助色','#ea580c'],
+        ['優雅紫','主色調為優雅紫（例如 #7c3aed），並搭配協調的輔助色','#7c3aed'],
+        ['櫻花粉','主色調為櫻花粉（例如 #db2777），並搭配協調的輔助色','#db2777'],
+        ['沉穩灰','主色調為沉穩灰黑（例如 #374151），並搭配一個亮色作為重點色','#374151'],
+      ]},
+      { key:'styleExtra', label:'細節質感', note:'可複選', type:'multi', options:[
+        ['圓角卡片','區塊使用圓角卡片與柔和陰影'],
+        ['emoji 圖示','標題與按鈕搭配 emoji 圖示點綴'],
+        ['輕微動畫','加入輕微、不干擾學習的過場動畫（例如淡入）'],
+        ['CSS 簡單插圖','以 CSS 或 SVG 繪製簡單插圖，不使用外部圖片連結，避免圖片失效'],
+        ['按鈕大而清楚','按鈕尺寸大、文字清楚，方便觸控與投影操作'],
+      ]},
+    ]},
+  { id:'subject', title:'學科本質', sub:'選擇科目與單元，會出現適合該科的功能按鈕。',
+    groups:[
+      { key:'subject', label:'科目', note:'單選', type:'single',
+        // 按鈕顯示「國文科」，提示詞存「國文」
+        options: Object.keys(SUBJECT_FEATURES).map(s => [s==='不分科' ? s : s+'科', s]) },
+      { key:'subjectFeat', label:'學科功能', note:'可複選，依科目變化', type:'dependent' },
+      { key:'grade', label:'年級', type:'select', options:['（請選擇）','國小低年級','國小中年級','國小高年級','國中七年級','國中八年級','國中九年級','高中一年級','高中二年級','高中三年級','不限年級'] },
+      { key:'unit', label:'單元名稱', type:'text', placeholder:'例如：〈背影〉、一元一次方程式、光合作用' },
+      { key:'goal', label:'學習目標（選填）', type:'textarea', placeholder:'例如：學生能說出文章中父愛的具體描寫，並能分析作者的情感變化。' },
+    ]},
+  { id:'interact', title:'互動元件', sub:'決定學生和網頁「怎麼互動」。',
+    groups:[
+      { key:'mode', label:'互動模式', note:'單選', type:'single', options:[
+        ['自學瀏覽型','自學瀏覽型：以閱讀與探索為主，學生依自己的步調點選查看'],
+        ['練習回饋型','練習回饋型：以題目練習為主，每題作答後立即顯示對錯與解析'],
+        ['遊戲闖關型','遊戲闖關型：設計成數個關卡，通過一關才能進入下一關'],
+        ['探究操作型','探究操作型：學生調整參數或操作物件，觀察變化並歸納結論'],
+        ['課堂共用型','課堂共用型：教師上課投影使用，字體大、按鈕大，方便全班一起操作'],
+      ]},
+      { key:'widgets', label:'互動元件', note:'可複選', type:'multi', options:[
+        ['選擇題','選擇題：作答後立即顯示對錯與解析'],
+        ['是非題','是非題：以 ⭕／❌ 按鈕作答'],
+        ['配對連連看','配對題：點選左右兩邊的項目進行配對'],
+        ['拖拉排序','拖拉排序：把項目拖拉成正確順序（同時支援手機觸控）'],
+        ['翻牌記憶卡','翻牌記憶卡：翻開兩張卡片找出配對'],
+        ['填空題','填空題：在空格輸入答案，自動比對'],
+        ['點擊展開','點擊展開（手風琴）：點標題才展開詳細內容'],
+        ['滑桿調整','滑桿調整：拖動滑桿改變數值並即時看到結果'],
+        ['計分與進度條','計分與進度條：顯示答對題數與完成進度'],
+        ['計時挑戰','計時挑戰：限時作答（並提供關閉計時的選項）'],
+        ['隨機抽籤','隨機抽籤／轉盤：隨機抽出題目或座號'],
+      ]},
+    ]},
+  { id:'engage', title:'多元參與', udl:'UDL 動機', sub:'讓不同興趣、不同程度的學生都願意投入。',
+    groups:[
+      { key:'engage', label:'參與策略', note:'可複選', type:'multi', options:[
+        ['自選學習路徑','自選學習路徑：學生可以自己選擇先學哪個主題或活動'],
+        ['難度分級','難度分級：提供「基礎、進階、挑戰」三種難度讓學生選擇'],
+        ['生活情境連結','生活情境連結：以學生熟悉的生活例子引入概念'],
+        ['即時正向回饋','即時正向回饋：答對時給予具體的鼓勵，答錯時用溫和的語氣回應'],
+        ['先提示再給答案','先提示再給答案：答錯時先給線索，讓學生再試一次，之後才顯示解答'],
+        ['徽章與星星','徽章與星星：完成任務可獲得徽章或星星（存在瀏覽器 localStorage）'],
+        ['自我檢核清單','自我檢核清單：學生可勾選自己已經學會的項目'],
+        ['學習反思','學習反思：結尾請學生寫下一句今天學到的事或還有的疑問'],
+        ['合作任務卡','合作任務卡：提供小組討論的題目或任務卡'],
+        ['降低壓力','降低壓力：計時與排名可關閉，避免造成學生焦慮'],
+      ]},
+    ]},
+  { id:'represent', title:'多元表徵', udl:'UDL 理解', sub:'讓資訊更容易讀、更容易懂。',
+    groups:[
+      { key:'represent', label:'呈現方式', note:'可複選', type:'multi', options:[
+        ['字體大小調整','字體大小調整：提供 A－／A＋ 按鈕'],
+        ['深色／高對比模式','深色／高對比模式切換按鈕'],
+        ['文字朗讀','文字朗讀：使用瀏覽器內建語音合成（Web Speech API），學生點 🔊 即可聆聽'],
+        ['關鍵詞解釋','關鍵詞解釋：重要名詞加上虛線底線，點一下顯示解釋'],
+        ['重點標色','重點標色：用顏色標示關鍵字，但不只靠顏色傳達意思（同時加粗或加圖示）'],
+        ['圖示輔助','圖示輔助：每個重點搭配圖示'],
+        ['圖解／圖表','圖解與圖表：用 SVG 或 CSS 繪製的圖解呈現關係與數據'],
+        ['短段落條列','短段落與條列：每段文字簡短，重點使用條列'],
+        ['具體舉例','具體舉例：每個概念至少搭配一個具體例子'],
+        ['生難字注音','生難字注音：較難的字使用 <ruby> 標籤加上注音'],
+        ['中英對照','重要詞彙提供中英對照'],
+      ]},
+    ]},
+  { id:'express', title:'多元行動表達', udl:'UDL 表達', sub:'讓每個學生都能用適合自己的方式表現學習成果。',
+    groups:[
+      { key:'express', label:'表達方式', note:'可複選', type:'multi', options:[
+        ['點選作答','點選作答：用點選按鈕的方式回答'],
+        ['文字輸入','文字輸入：提供文字框讓學生寫下想法'],
+        ['拖拉操作','拖拉操作：用拖拉方式分類或排序（支援手機觸控）'],
+        ['繪圖畫板','繪圖畫板：提供簡易畫板（Canvas），可選顏色、清除，讓學生畫圖表達想法'],
+        ['錄音回答','錄音回答：按按鈕錄音並可回放（使用瀏覽器 MediaRecorder，需允許麥克風；請處理不支援時的提示）'],
+        ['多種方式擇一','多種方式擇一：同一個任務提供文字、畫圖或選擇等方式讓學生自選'],
+        ['自評表情','自評表情：學生用 😀🙂😐😟 評估自己的理解程度'],
+        ['下載作答紀錄','下載作答紀錄：學生可輸入姓名與座號，把作答結果下載成文字檔繳交'],
+        ['一鍵複製成果','一鍵複製成果：把作答結果複製到剪貼簿，方便貼到 Google Classroom 等平台'],
+        ['列印／存 PDF','列印友善：提供「列印」按鈕，列印時隱藏不必要的按鈕'],
+        ['鍵盤操作','鍵盤操作支援：不用滑鼠也能用 Tab 與 Enter 完成所有操作'],
+      ]},
+    ]},
+];
+
+const TOOLS = {
+  gemini: { name:'Gemini',
+    tip:'在 Gemini 輸入框下方點選「Canvas」後再貼上提示詞，就能在右側直接預覽網頁；不滿意可以繼續用文字要求修改。',
+    out:'請使用 Canvas 產生這個網頁，讓我可以直接預覽；完成後請告訴我如何下載成 index.html 檔案。' },
+  claude: { name:'Claude',
+    tip:'把提示詞貼到 Claude 的對話框，Claude 會以 Artifact 產生可預覽的網頁；可在右上角下載或複製程式碼。',
+    out:'請以 Artifact 的方式產生完整的網頁，讓我可以直接預覽與下載。' },
+  notebooklm: { name:'NotebookLM',
+    tip:'先在 NotebookLM 上傳課本、講義等來源，再貼上提示詞，網頁內容就會以你的教材為依據。NotebookLM 不能直接預覽網頁：請把程式碼複製存成 index.html，用瀏覽器開啟，或貼到 Gemini Canvas 預覽。',
+    out:'請以我上傳的來源資料作為網頁中學科內容的依據（題目、解說與例子都要來自來源資料），並把完整的 index.html 程式碼放在同一個程式碼區塊中輸出。' },
+  other: { name:'其他 AI',
+    tip:'適用 ChatGPT、Copilot 等工具：貼上後取得完整程式碼，用記事本存成 index.html（編碼 UTF-8），再用瀏覽器開啟。',
+    out:'請直接輸出完整的 index.html 程式碼，放在同一個程式碼區塊中，不要省略任何部分。' },
+};
+
+/* ================= 狀態 ================= */
+const STORE = 'webborn-prompt-v1';
+let state = {}, notes = {}, tool = 'gemini', openIdx = 0, lastText = '';
+try { const s = JSON.parse(localStorage.getItem(STORE)||'{}'); state = s.state||{}; notes = s.notes||{}; tool = s.tool||'gemini'; } catch(e){}
+const save = () => { try{ localStorage.setItem(STORE, JSON.stringify({state,notes,tool})); }catch(e){} };
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function optionsOf(g){ return g.type==='dependent' ? (SUBJECT_FEATURES[state.subject]||[]) : g.options; }
+function stepHas(step){
+  return step.groups.some(g => { const v=state[g.key];
+    if(g.type==='select') return v && v!=='（請選擇）';
+    return Array.isArray(v) ? v.length>0 : !!(v && String(v).trim()); }) || !!(notes[step.id]||'').trim();
+}
+function stepCount(step){
+  let n=0; step.groups.forEach(g=>{ const v=state[g.key];
+    if(Array.isArray(v)) n+=v.length; else if(v && v!=='（請選擇）' && String(v).trim()) n++; });
+  if((notes[step.id]||'').trim()) n++;
+  return n;
+}
+
+/* ================= 左側畫面 ================= */
+function renderSteps(){
+  const wrap = $('#steps'); wrap.innerHTML='';
+  STEPS.forEach((step,i)=>{
+    const el = document.createElement('div');
+    el.className = 'step'+(i===openIdx?' open':'')+(stepHas(step)?' has':'');
+    el.id = 'step-'+step.id;
+    const n = stepCount(step);
+    el.innerHTML = `
+      <button type="button" class="step-head" aria-expanded="${i===openIdx}" data-toggle="${i}">
+        <span class="step-no">${stepHas(step)?'✓':i+1}</span>
+        <span><div class="step-title">${i+1}. ${step.title}${step.udl?`<span class="udl">${step.udl}</span>`:''}</div>
+        <div class="step-sub">${step.sub}</div></span>
+        <span class="step-sum">${n?`已選 ${n} 項`:''}</span><span class="chev">▶</span>
+      </button>
+      <div class="step-body">${step.groups.map(g=>groupHTML(g)).join('')}
+        <div class="field"><label for="note-${step.id}">其他補充（選填）</label>
+          <textarea id="note-${step.id}" rows="2" data-note="${step.id}" placeholder="想到其他需求，直接用自己的話寫下來">${esc(notes[step.id]||'')}</textarea></div>
+        <div class="hint" id="hint-${step.id}">💡 把滑鼠移到按鈕上，可以看到它會寫進提示詞的內容。</div>
+        <div class="step-foot">
+          <button type="button" class="btn light" data-clear="${i}">清除本區</button>
+          ${i>0?`<button type="button" class="btn" data-go="${i-1}">← 上一步</button>`:''}
+          ${i<STEPS.length-1?`<button type="button" class="btn primary" data-go="${i+1}">下一步：${STEPS[i+1].title} →</button>`
+            :`<button type="button" class="btn primary" data-finish>完成，前往複製提示詞 ✓</button>`}
+        </div>
+      </div>`;
+    wrap.appendChild(el);
+  });
+  renderStepper();
+}
+
+function groupHTML(g){
+  const v = state[g.key];
+  if(g.type==='select') return `<div class="field"><label for="f-${g.key}">${g.label}</label>
+    <select id="f-${g.key}" data-field="${g.key}">${g.options.map(o=>`<option ${v===o?'selected':''}>${o}</option>`).join('')}</select></div>`;
+  if(g.type==='text') return `<div class="field"><label for="f-${g.key}">${g.label}</label>
+    <input id="f-${g.key}" data-field="${g.key}" value="${esc(v||'')}" placeholder="${esc(g.placeholder||'')}"></div>`;
+  if(g.type==='textarea') return `<div class="field"><label for="f-${g.key}">${g.label}</label>
+    <textarea id="f-${g.key}" rows="2" data-field="${g.key}" placeholder="${esc(g.placeholder||'')}">${esc(v||'')}</textarea></div>`;
+  const opts = optionsOf(g);
+  if(g.type==='dependent' && !opts.length)
+    return `<div class="group"><div class="group-label">${g.label}</div><div class="empty-subject">請先在上方選擇科目，這裡會出現該科適合的功能按鈕。</div></div>`;
+  const multi = g.type!=='single';
+  const label = g.type==='dependent' ? `${state.subject==='不分科'?'通用':state.subject+'科'}功能` : g.label;
+  return `<div class="group"><div class="group-label">${label}<small>（${g.note}）</small></div>
+    <div class="chips" role="group" aria-label="${label}">${opts.map(o=>{
+      const on = multi ? (v||[]).includes(o[0]) : (g.key==='subject'? v===o[1] : v===o[0]);
+      return `<button type="button" class="chip${on?' on':''}" aria-pressed="${on}" title="${esc(o[1])}"
+        data-key="${g.key}" data-val="${esc(g.key==='subject'?o[1]:o[0])}" data-multi="${multi}" data-desc="${esc(o[1])}">
+        ${o[2]?`<span class="sw" style="background:${o[2]}"></span>`:''}${esc(o[0])}</button>`;}).join('')}</div></div>`;
+}
+
+function renderStepper(){
+  $('#stepper').innerHTML = STEPS.map((s,i)=>
+    `<button type="button" class="${i===openIdx?'active':stepHas(s)?'done':''}" data-go="${i}">${i+1} ${s.title}</button>`).join('');
+}
+
+function openStep(i, scroll=true){
+  openIdx = i; renderSteps();
+  if(scroll) document.getElementById('step-'+STEPS[i].id).scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+/* ================= 右側提示詞 ================= */
+const TODO = '（未指定：請依單元內容與學生程度自行設計合適的方式）';
+function pick(g){ // 回傳該群組要寫進提示詞的文字陣列
+  const v = state[g.key]; const opts = optionsOf(g)||[];
+  if(g.type==='single'){ const o = opts.find(o=> g.key==='subject'? o[1]===v : o[0]===v); return o? [g.key==='subject'?o[1]:o[1]] : []; }
+  if(g.type==='multi'||g.type==='dependent') return (v||[]).map(x=>{ const o=opts.find(o=>o[0]===x); return o ? (o[1].includes('：') ? o[1] : `${o[0]}：${o[1]}`) : null; }).filter(Boolean);
+  return [];
+}
+function bullets(arr){ return arr.length? arr.map(x=>'- '+x).join('\n') : '- '+TODO; }
+
+function buildPrompt(){
+  const g = k => STEPS.flatMap(s=>s.groups).find(x=>x.key===k);
+  const subj = state.subject ? (state.subject==='不分科'?'跨領域／不分科':state.subject+'科') : '';
+  const grade = state.grade && state.grade!=='（請選擇）' ? state.grade : '';
+  const unit = (state.unit||'').trim(), goal=(state.goal||'').trim();
+  const note = id => (notes[id]||'').trim() ? `\n- 補充：${notes[id].trim()}` : '';
+  const target = [grade, subj].filter(Boolean).join(' ') || '（請填寫年級與科目）';
+
+  const L = [];
+  L.push('# 角色');
+  L.push('你是一位熟悉「通用設計學習（UDL）」的教學網頁設計師，也了解台灣的課綱與教學現場。我是一位不會寫程式的教師，請幫我製作一個可以直接給學生使用的教學網頁。');
+  L.push('');
+  L.push('# 任務');
+  L.push(`請為「${target}」設計一個互動教學網頁，單元是「${unit||'（請填寫單元名稱）'}」。`);
+  if(goal) L.push(`學習目標：${goal}`);
+  L.push('');
+  L.push('## 1. 版面骨架');
+  L.push(bullets(pick(g('layoutType'))) );
+  const parts = pick(g('layoutParts')); if(parts.length) L.push('- 需要包含的區塊：\n'+parts.map(x=>'  - '+x).join('\n'));
+  L[L.length-1] += note('layout');
+  L.push('');
+  L.push('## 2. 視覺風格');
+  L.push(bullets([...pick(g('styleTone')), ...pick(g('styleColor')), ...pick(g('styleExtra'))]) + note('style'));
+  L.push('');
+  L.push('## 3. 學科本質');
+  L.push(`- 科目：${subj||'（未指定）'}；年級：${grade||'（未指定）'}`);
+  const feats = pick(g('subjectFeat'));
+  L.push(feats.length ? '- 請納入以下學科功能：\n'+feats.map(x=>'  - '+x).join('\n') : '- '+TODO);
+  L.push('- 學科內容必須正確，符合該年級的程度；若不確定的內容，請在程式碼中以註解標示「請教師確認」。' + note('subject'));
+  L.push('');
+  L.push('## 4. 互動元件');
+  const mode = pick(g('mode')); L.push(mode.length? '- 互動模式：'+mode[0] : '- 互動模式：'+TODO);
+  const w = pick(g('widgets')); if(w.length) L.push('- 互動元件：\n'+w.map(x=>'  - '+x).join('\n'));
+  L[L.length-1] += note('interact');
+  L.push('');
+  L.push('## 5. 多元參與（UDL：引發學習動機與持續投入）');
+  L.push(bullets(pick(g('engage'))) + note('engage'));
+  L.push('');
+  L.push('## 6. 多元表徵（UDL：讓資訊容易理解）');
+  L.push(bullets(pick(g('represent'))) + note('represent'));
+  L.push('');
+  L.push('## 7. 多元行動與表達（UDL：讓學生用不同方式表現學習）');
+  L.push(bullets(pick(g('express'))) + note('express'));
+  L.push('');
+  L.push('# 技術規格（請務必遵守）');
+  L.push([
+    '- 只產生「一個」完整的 index.html 檔案，CSS 與 JavaScript 都寫在同一個檔案中。',
+    '- 不使用需要安裝的套件、不需要後端伺服器、不需要 API 金鑰，可以直接上傳到 GitHub Pages 使用。',
+    '- 不引用外部圖片或外部字型，圖示請使用 emoji、CSS 或內嵌 SVG。',
+    '- 包含 <meta charset="UTF-8"> 與 viewport 設定，手機、平板、電腦都能正常瀏覽。',
+    '- 介面文字使用正體中文（台灣用語）。',
+    '- 題目與教學內容請集中放在 JavaScript 開頭的資料陣列中，並加上中文註解，方便我日後自行修改題目。',
+    '- 不蒐集學生個人資料；若需要保存進度，只存在學生自己瀏覽器的 localStorage。',
+    '- 按鈕與文字要有足夠的對比，並能用鍵盤操作。',
+  ].join('\n'));
+  L.push('');
+  L.push('# 輸出方式');
+  L.push(TOOLS[tool].out);
+  L.push('完成後，請用 3～5 點簡短說明這個網頁的使用方式，以及我可以如何修改題目內容。');
+  return L.join('\n');
+}
+
+function renderPrompt(flash=true){
+  const text = buildPrompt();
+  const oldLines = new Set(lastText.split('\n'));
+  const html = text.split('\n').map(line=>{
+    let h = esc(line);
+    if(/^#{1,2} /.test(line)) h = `<span class="h">${h}</span>`;
+    else h = h.replace(esc(TODO), `<span class="todo">${esc(TODO)}</span>`).replace(/（請填寫[^）]*）|（未指定）/g, m=>`<span class="todo">${m}</span>`);
+    if(lastText && !oldLines.has(line) && line.trim()) h = `<span class="new">${h}</span>`;
+    return h;
+  }).join('\n');
+  $('#prompt').innerHTML = html;
+  $('#count').textContent = `${text.length} 字`;
+  const done = STEPS.filter(stepHas).length;
+  $('#progBar').style.width = (done/STEPS.length*100)+'%';
+  $('#progText').textContent = `已完成 ${done} / ${STEPS.length} 個區塊` + (done===STEPS.length?'　🎉 可以複製囉！':'');
+  if(flash && lastText && lastText!==text){
+    const pw = $('#promptWrap'); pw.classList.add('flash'); setTimeout(()=>pw.classList.remove('flash'),400);
+    const first = $('#prompt .new'); if(first && window.innerWidth>960) first.scrollIntoView({block:'nearest',behavior:'smooth'});
+  }
+  lastText = text;
+}
+
+function renderTools(){
+  $('#tools').innerHTML = Object.entries(TOOLS).map(([k,t])=>
+    `<button type="button" class="${k===tool?'on':''}" aria-pressed="${k===tool}" data-tool="${k}">${t.name}</button>`).join('');
+  $('#toolTip').textContent = '💡 '+TOOLS[tool].tip;
+}
+
+function refresh(){ save(); renderSteps(); renderPrompt(); }
+
+/* ================= 事件 ================= */
+document.addEventListener('click', e=>{
+  const t = e.target.closest('button'); if(!t) return;
+  if(t.dataset.toggle!==undefined){ const i=+t.dataset.toggle; openIdx = openIdx===i ? -1 : i; renderSteps(); return; }
+  if(t.dataset.go!==undefined){ openStep(+t.dataset.go); return; }
+  if(t.dataset.finish!==undefined){ openIdx=-1; renderSteps(); $('#panel').scrollIntoView({behavior:'smooth'}); toast('完成！請按「複製提示詞」'); return; }
+  if(t.dataset.clear!==undefined){
+    const step = STEPS[+t.dataset.clear];
+    step.groups.forEach(g=>delete state[g.key]); delete notes[step.id];
+    refresh(); toast(`已清除「${step.title}」`); return; }
+  if(t.dataset.tool){ tool=t.dataset.tool; save(); renderTools(); renderPrompt(); return; }
+  if(t.dataset.key){
+    const k=t.dataset.key, v=t.dataset.val;
+    if(t.dataset.multi==='true'){ const a=state[k]||[]; state[k]= a.includes(v)? a.filter(x=>x!==v) : [...a,v]; }
+    else { state[k] = state[k]===v ? undefined : v; if(k==='subject') delete state.subjectFeat; }
+    const id = t.closest('.step').id; refresh();
+    const focusBtn = document.querySelector(`#${id} [data-key="${k}"][data-val="${CSS.escape(v)}"]`); if(focusBtn) focusBtn.focus();
+    return; }
+});
+document.addEventListener('mouseover', e=>{
+  const c = e.target.closest('.chip'); if(!c) return;
+  const h = c.closest('.step-body').querySelector('.hint'); if(h) h.textContent = '📝 '+c.dataset.desc;
+});
+document.addEventListener('input', e=>{
+  const t=e.target;
+  if(t.dataset.field){ state[t.dataset.field]=t.value; }
+  else if(t.dataset.note){ notes[t.dataset.note]=t.value; }
+  else return;
+  save(); renderPrompt(false);
+  const step = t.closest('.step'); const i = STEPS.findIndex(s=>'step-'+s.id===step.id);
+  step.classList.toggle('has', stepHas(STEPS[i]));
+  step.querySelector('.step-no').textContent = stepHas(STEPS[i])?'✓':i+1;
+  const n=stepCount(STEPS[i]); step.querySelector('.step-sum').textContent = n?`已選 ${n} 項`:'';
+  renderStepper();
+});
+
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),1800); }
+
+$('#copyBtn').onclick = async ()=>{
+  const text = buildPrompt();
+  try{ await navigator.clipboard.writeText(text); }
+  catch(e){ const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  toast(`已複製！請貼到 ${TOOLS[tool].name}`);
+};
+$('#dlBtn').onclick = ()=>{
+  const name = (state.unit||'教學網頁').trim().replace(/[\\/:*?"<>|]/g,'') || '教學網頁';
+  const blob = new Blob(['﻿'+buildPrompt()],{type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`提示詞_${name}.txt`; a.click(); URL.revokeObjectURL(a.href);
+};
+$('#resetAll').onclick = ()=>{
+  if(!confirm('確定要清除所有選擇嗎？')) return;
+  state={}; notes={}; lastText=''; openIdx=0; refresh(); toast('已全部重設');
+};
+$('#loadDemo').onclick = ()=>{
+  if(Object.keys(state).length && !confirm('載入範例會覆蓋目前的選擇，確定嗎？')) return;
+  state = { layoutType:'分頁籤式', layoutParts:['標題橫幅','學習目標區','重點整理區','頁尾資訊'],
+    styleTone:'典雅人文', styleColor:'森林綠', styleExtra:['圓角卡片','按鈕大而清楚'],
+    subject:'國文', subjectFeat:['文本段落賞析','詞語／成語解釋','閱讀理解提問'],
+    grade:'國中八年級', unit:'〈背影〉（朱自清）', goal:'學生能找出文中描寫父親的關鍵段落，並說明作者對父親情感的轉變。',
+    mode:'練習回饋型', widgets:['選擇題','點擊展開','計分與進度條'],
+    engage:['生活情境連結','先提示再給答案','學習反思'],
+    represent:['字體大小調整','文字朗讀','關鍵詞解釋','生難字注音'],
+    express:['點選作答','文字輸入','自評表情','下載作答紀錄'] };
+  notes={}; lastText=''; openIdx=0; refresh(); toast('已載入國文範例');
+};
+$('#fab').onclick = ()=> $('#panel').scrollIntoView({behavior:'smooth'});
+
+renderTools(); renderSteps(); renderPrompt(false);
+</script>
+</body>
+</html>
