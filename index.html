@@ -97,6 +97,16 @@
   a.to-deploy:hover{background:var(--brand-soft)}
   /* 部署流程 */
   section.deploy{max-width:1500px;margin:8px auto 24px;padding:0 24px}
+  .stage-head{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+  .stage-head h2{margin:0;font-size:1.3rem}
+  .stage-head p{margin:2px 0 0;color:var(--muted);font-size:.92rem}
+  .stage-no{flex:none;background:linear-gradient(120deg,#4f46e5,#7c3aed);color:#fff;font-weight:700;border-radius:10px;padding:6px 12px;font-size:1rem;letter-spacing:.05em}
+  .stage-head.in-panel{margin:0}
+  .stage-head.in-panel h2{font-size:1.1rem}
+  .stage-head.in-panel p{font-size:.84rem}
+  .chip.fix{font-size:.88rem}
+  .chip.fix::before{content:"📋"}
+  [id^="stage"],#panel,#deploy{scroll-margin-top:12px}
   .deploy-box{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px}
   .deploy-box h2{margin:0 0 4px;font-size:1.35rem}
   .deploy-box .lead{color:var(--muted);margin:0 0 16px}
@@ -150,10 +160,10 @@
   <h1>🧩 教學網頁提示詞產生器</h1>
   <p>不用會寫程式！在左邊點選需求，右邊會自動組成完整的提示詞（Prompt），複製後貼到 AI 工具，就能生成你的教學網頁。</p>
   <div class="howto">
-    <span>① 左側依序點選 7 個區塊</span>
-    <span>② 右側即時產生提示詞</span>
-    <span>③ 複製並貼到 Gemini／Claude／NotebookLM</span>
-    <a class="howto-link" href="#deploy">④ 部署到 GitHub Pages 或 Google Sites ↓</a>
+    <a class="howto-link" href="#stage1"><b>第一步</b> 點選設計需求</a>
+    <a class="howto-link" href="#panel"><b>第二步</b> 複製提示詞</a>
+    <a class="howto-link" href="#stage3"><b>第三步</b> 貼到 AI 生成網頁 ↓</a>
+    <a class="howto-link" href="#deploy"><b>第四步</b> 部署到 GitHub Pages 或 Google Sites ↓</a>
   </div>
   <div class="head-actions">
     <button type="button" id="loadDemo">載入範例（國文）</button>
@@ -162,14 +172,15 @@
 </header>
 
 <main>
-  <section aria-label="流程區塊">
+  <section aria-labelledby="stage1" >
+    <div class="stage-head" id="stage1"><span class="stage-no">第一步</span><div><h2>點選設計需求</h2><p>依序完成下面 7 個區塊，右側的提示詞會即時組合。</p></div></div>
     <nav class="stepper" id="stepper" aria-label="快速跳到區塊"></nav>
     <div id="steps"></div>
   </section>
 
   <aside class="panel" id="panel" aria-label="完整提示詞">
     <div class="panel-head">
-      <h2>📋 完整提示詞</h2>
+      <div class="stage-head in-panel"><span class="stage-no">第二步</span><div><h2>複製完整提示詞</h2><p>選擇要用的 AI 工具，再按下方「複製提示詞」。</p></div></div>
       <div class="progress"><i id="progBar"></i></div>
       <div class="prog-text" id="progText">已完成 0 / 7 個區塊</div>
       <div class="tools" id="tools" role="group" aria-label="選擇要使用的 AI 工具"></div>
@@ -181,14 +192,62 @@
       <button type="button" class="btn" id="dlBtn">⬇ 下載 .txt</button>
       <span class="count" id="count"></span>
     </div>
-    <a class="to-deploy" href="#deploy">🚀 網頁做好了？查看部署流程（GitHub Pages／Google Sites）↓</a>
+    <a class="to-deploy" href="#stage3">👉 複製好了？前往第三步：貼到 AI 生成網頁 ↓</a>
   </aside>
 </main>
 
+<section class="deploy" id="stage3" aria-labelledby="stage3-title">
+  <div class="deploy-box">
+    <div class="stage-head"><span class="stage-no">第三步</span><div><h2 id="stage3-title">貼到 AI，生成教學網頁</h2><p>把第二步複製的提示詞貼到 AI 工具，取得網頁後再用對話方式修改到滿意。</p></div></div>
+
+    <div class="dtabs" role="tablist" data-group="ai">
+      <button type="button" role="tab" class="on" aria-selected="true" data-dtab="ai-gemini">Gemini</button>
+      <button type="button" role="tab" aria-selected="false" data-dtab="ai-claude">Claude</button>
+      <button type="button" role="tab" aria-selected="false" data-dtab="ai-nblm">NotebookLM</button>
+      <button type="button" role="tab" aria-selected="false" data-dtab="ai-other">其他 AI</button>
+    </div>
+
+    <div class="dpanel on" id="dp-ai-gemini" data-group="ai" role="tabpanel">
+      <ol class="flow">
+        <li><h4>開啟 Gemini</h4><p>到 <code>gemini.google.com</code>，用 Google 帳號登入。</p></li>
+        <li><h4>開啟 Canvas</h4><p>在輸入框下方點選「<b>Canvas</b>」，讓 Gemini 在右側直接顯示網頁。</p></li>
+        <li><h4>貼上提示詞並送出</h4><p>貼上第二步複製的提示詞（第二步請選「Gemini」），按送出，等待網頁產生。</p></li>
+        <li><h4>預覽並取得程式碼</h4><p>在 Canvas 中切換「預覽／程式碼」檢查成果，確認後複製完整程式碼，進入第四步。</p></li>
+      </ol>
+    </div>
+    <div class="dpanel" id="dp-ai-claude" data-group="ai" role="tabpanel">
+      <ol class="flow">
+        <li><h4>開啟 Claude</h4><p>到 <code>claude.ai</code> 登入。</p></li>
+        <li><h4>貼上提示詞並送出</h4><p>貼上第二步複製的提示詞（第二步請選「Claude」），按送出。</p></li>
+        <li><h4>在 Artifact 中預覽</h4><p>Claude 會在右側以 Artifact 顯示網頁，可以直接操作測試。</p></li>
+        <li><h4>取得程式碼</h4><p>在 Artifact 右上角選擇複製或下載程式碼，進入第四步。</p></li>
+      </ol>
+    </div>
+    <div class="dpanel" id="dp-ai-nblm" data-group="ai" role="tabpanel">
+      <ol class="flow">
+        <li><h4>建立筆記本並上傳教材</h4><p>到 <code>notebooklm.google.com</code> 建立筆記本，上傳課本、講義等來源。</p></li>
+        <li><h4>貼上提示詞並送出</h4><p>在對話框貼上第二步複製的提示詞（第二步請選「NotebookLM」），網頁內容就會以你的教材為依據。</p></li>
+        <li><h4>複製程式碼</h4><p>NotebookLM 不能直接預覽網頁。請複製它給的完整程式碼，存成 <code>index.html</code> 用瀏覽器開啟，或貼到 Gemini Canvas 預覽。</p></li>
+      </ol>
+    </div>
+    <div class="dpanel" id="dp-ai-other" data-group="ai" role="tabpanel">
+      <ol class="flow">
+        <li><h4>貼上提示詞並送出</h4><p>適用 ChatGPT、Copilot 等工具（第二步請選「其他 AI」）。</p></li>
+        <li><h4>複製完整程式碼</h4><p>從 <code>&lt;!DOCTYPE html&gt;</code> 複製到 <code>&lt;/html&gt;</code>，存成 <code>index.html</code>，用瀏覽器開啟檢查。</p></li>
+      </ol>
+    </div>
+
+    <div class="prep" style="margin-top:6px">
+      <b>✏️ 不滿意？直接用一句話請 AI 修改（點一下即可複製）</b>
+      <div class="chips" style="margin-top:8px" id="fixChips"></div>
+    </div>
+    <div class="note">✅ AI 產生的學科內容可能有錯，請老師逐題確認題目、答案與解說後，再進入第四步部署。</div>
+  </div>
+</section>
+
 <section class="deploy" id="deploy" aria-labelledby="deploy-title">
   <div class="deploy-box">
-    <h2 id="deploy-title">🚀 第四步：部署你的教學網頁</h2>
-    <p class="lead">AI 產生網頁之後，把它放到網路上，學生就能用網址或在學校網站中開啟。你可以選擇 GitHub Pages 或 Google Sites。</p>
+    <div class="stage-head"><span class="stage-no">第四步</span><div><h2 id="deploy-title">部署你的教學網頁</h2><p>把網頁放到網路上，學生就能用網址或在學校網站中開啟。你可以選擇 GitHub Pages 或 Google Sites。</p></div></div>
 
     <div class="prep">
       <b>📄 部署前的準備（兩種方式都需要）</b>
@@ -218,12 +277,12 @@
       </div>
     </div>
 
-    <div class="dtabs" role="tablist">
+    <div class="dtabs" role="tablist" data-group="dep">
       <button type="button" role="tab" class="on" aria-selected="true" data-dtab="gh">🐙 GitHub Pages 流程</button>
       <button type="button" role="tab" aria-selected="false" data-dtab="gs">🌐 Google Sites 流程</button>
     </div>
 
-    <div class="dpanel on" id="dp-gh" role="tabpanel">
+    <div class="dpanel on" id="dp-gh" data-group="dep" role="tabpanel">
       <ol class="flow">
         <li><h4>註冊並登入 GitHub</h4><p>到 <code>github.com</code> 註冊帳號（只需做一次）。帳號名稱會成為網址的一部分，建議用英文小寫。</p></li>
         <li><h4>建立新的 repository（專案）</h4><p>右上角「＋」→ <b>New repository</b>，輸入名稱（建議英文，例如 <code>poem-quiz</code>），選 <b>Public</b>，按 <b>Create repository</b>。</p></li>
@@ -234,7 +293,7 @@
       </ol>
     </div>
 
-    <div class="dpanel" id="dp-gs" role="tabpanel">
+    <div class="dpanel" id="dp-gs" data-group="dep" role="tabpanel">
       <p class="method">方法 A：直接貼上程式碼（不需要 GitHub）</p>
       <ol class="flow">
         <li><h4>建立 Google 協作平台</h4><p>用學校 Google 帳號開啟 <code>sites.google.com</code>，按「＋」建立空白網站，或打開你原本的課程網站。</p></li>
@@ -725,7 +784,7 @@ document.addEventListener('click', e=>{
     const step = STEPS[+t.dataset.clear];
     step.groups.forEach(g=>delete state[g.key]); delete notes[step.id];
     refresh(); toast(`已清除「${step.title}」`); return; }
-  if(t.dataset.tool){ tool=t.dataset.tool; save(); renderTools(); renderPrompt(); return; }
+  if(t.dataset.tool){ tool=t.dataset.tool; save(); renderTools(); renderPrompt(); syncAiTab(); return; }
   if(t.dataset.key){
     const k=t.dataset.key, v=t.dataset.val;
     if(t.dataset.multi==='true'){ const a=state[k]||[]; state[k]= a.includes(v)? a.filter(x=>x!==v) : [...a,v]; }
@@ -736,7 +795,7 @@ document.addEventListener('click', e=>{
 });
 document.addEventListener('mouseover', e=>{
   const c = e.target.closest('.chip'); if(!c) return;
-  const h = c.closest('.step-body').querySelector('.hint'); if(!h) return;
+  const body = c.closest('.step-body'); const h = body && body.querySelector('.hint'); if(!h) return;
   const lab = LIMITS[c.dataset.val] ? c.dataset.val : null;
   h.textContent = '📝 '+c.dataset.desc + (lab ? `　｜　${LIMITS[lab][0]==='gs'?'⚠ Google Sites：':'ℹ 提醒：'}${LIMITS[lab][1]}` : '');
 });
@@ -783,9 +842,30 @@ $('#loadDemo').onclick = ()=>{
   notes={}; lastText=''; openIdx=0; refresh(); toast('已載入國文範例');
 };
 document.querySelectorAll('[data-dtab]').forEach(b=>b.addEventListener('click',()=>{
-  document.querySelectorAll('[data-dtab]').forEach(x=>{const on=x===b; x.classList.toggle('on',on); x.setAttribute('aria-selected',on);});
-  document.querySelectorAll('.dpanel').forEach(p=>p.classList.toggle('on', p.id==='dp-'+b.dataset.dtab));
+  const grp = b.parentElement.dataset.group;
+  b.parentElement.querySelectorAll('[data-dtab]').forEach(x=>{const on=x===b; x.classList.toggle('on',on); x.setAttribute('aria-selected',on);});
+  document.querySelectorAll(`.dpanel[data-group="${grp}"]`).forEach(p=>p.classList.toggle('on', p.id==='dp-'+b.dataset.dtab));
 }));
+/* 第三步：常用修改句 */
+const FIXES = [
+  '請保留原本所有功能，只把字體放大一點，並讓按鈕更大、更好點。',
+  '手機上的版面跑掉了，請調整成手機也能正常瀏覽。',
+  '第＿題的答案不正確，正確答案是＿＿，請修正並更新解析。',
+  '請再增加 5 題同樣難度的題目，放在原本的題目資料陣列中。',
+  '網頁有按鈕按了沒反應：＿＿＿，請找出問題並修正。',
+  '請把配色改得柔和一點，但維持足夠的文字對比。',
+  '請給我修改後「完整」的 index.html 程式碼，不要省略任何部分。',
+];
+$('#fixChips').innerHTML = FIXES.map(f=>`<button type="button" class="chip fix" data-fix="${esc(f)}">${esc(f)}</button>`).join('');
+$('#fixChips').addEventListener('click', async e=>{
+  const b = e.target.closest('[data-fix]'); if(!b) return;
+  try{ await navigator.clipboard.writeText(b.dataset.fix); }
+  catch(err){ const ta=document.createElement('textarea'); ta.value=b.dataset.fix; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  toast('已複製修改句，「＿」的地方記得填上');
+});
+/* 第二步選的 AI 工具，同步到第三步的說明頁籤 */
+function syncAiTab(){ const m={gemini:'ai-gemini',claude:'ai-claude',notebooklm:'ai-nblm',other:'ai-other'}; const b=document.querySelector(`[data-dtab="${m[tool]}"]`); if(b) b.click(); }
+syncAiTab();
 $('#fab').onclick = ()=> $('#panel').scrollIntoView({behavior:'smooth'});
 
 renderTools(); renderSteps(); renderPrompt(false);
