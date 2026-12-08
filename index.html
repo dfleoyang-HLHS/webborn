@@ -82,10 +82,41 @@
   pre#prompt .new{background:rgba(129,140,248,.25);border-radius:3px}
   .panel-foot{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .panel-foot .count{margin-left:auto;font-size:.8rem;color:var(--muted)}
-  details.deploy{border-top:1px solid var(--line);padding:10px 16px;font-size:.9rem}
-  details.deploy summary{font-weight:700;cursor:pointer;color:var(--brand)}
-  details.deploy ol{padding-left:20px;margin:8px 0}
-  details.deploy code{background:var(--brand-soft);padding:0 4px;border-radius:4px}
+  .howto a.howto-link{background:rgba(255,255,255,.16);border-radius:999px;padding:3px 12px;font-size:.88rem;color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.5)}
+  .howto a.howto-link:hover{background:rgba(255,255,255,.3)}
+  a.to-deploy{display:block;border-top:1px solid var(--line);padding:12px 16px;font-weight:700;color:var(--brand);text-decoration:none;font-size:.92rem}
+  a.to-deploy:hover{background:var(--brand-soft)}
+  /* 部署流程 */
+  section.deploy{max-width:1500px;margin:8px auto 24px;padding:0 24px}
+  .deploy-box{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px}
+  .deploy-box h2{margin:0 0 4px;font-size:1.35rem}
+  .deploy-box .lead{color:var(--muted);margin:0 0 16px}
+  .prep{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px 16px;margin-bottom:18px}
+  .prep b{color:var(--warn)}
+  .prep ol{margin:6px 0 0;padding-left:22px}
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+  .cmp{border:1.5px solid var(--line);border-radius:12px;padding:12px 16px}
+  .cmp h3{margin:0 0 6px;font-size:1.05rem}
+  .cmp ul{margin:0;padding-left:20px;font-size:.92rem}
+  .cmp .good{color:var(--ok)} .cmp .care{color:var(--warn)}
+  .dtabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .dtabs button{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:8px 18px;font-weight:700}
+  .dtabs button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .dpanel{display:none} .dpanel.on{display:block}
+  .flow{list-style:none;margin:0;padding:0;counter-reset:f}
+  .flow li{position:relative;padding:0 0 18px 52px;counter-increment:f}
+  .flow li::before{content:counter(f);position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff;font-weight:700;display:grid;place-items:center}
+  .flow li::after{content:"";position:absolute;left:16px;top:36px;bottom:2px;width:2px;background:#c7d2fe}
+  .flow li:last-child::after{display:none}
+  .flow h4{margin:4px 0 2px;font-size:1rem}
+  .flow p{margin:0;font-size:.93rem}
+  .flow code,.prep code,.note code{background:var(--brand-soft);padding:0 5px;border-radius:4px}
+  .method{font-weight:700;margin:4px 0 10px;color:#3730a3}
+  .note{background:#f0f9ff;border:1px solid #bae6fd;color:#075985;border-radius:10px;padding:10px 14px;font-size:.9rem;margin:4px 0 16px}
+  .check{border-top:1px dashed var(--line);margin-top:8px;padding-top:12px}
+  .check h3{margin:0 0 6px;font-size:1rem}
+  .check label{display:block;font-size:.93rem;margin:3px 0}
+  @media (max-width: 960px){ section.deploy{padding:0 14px} .compare{grid-template-columns:1fr} .deploy-box{padding:16px} }
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#111827;color:#fff;padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:all .25s;z-index:50}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .fab{display:none}
@@ -113,7 +144,7 @@
     <span>① 左側依序點選 7 個區塊</span>
     <span>② 右側即時產生提示詞</span>
     <span>③ 複製並貼到 Gemini／Claude／NotebookLM</span>
-    <span>④ 部署到 GitHub Pages</span>
+    <a class="howto-link" href="#deploy">④ 部署到 GitHub Pages 或 Google Sites ↓</a>
   </div>
   <div class="head-actions">
     <button type="button" id="loadDemo">載入範例（國文）</button>
@@ -141,19 +172,88 @@
       <button type="button" class="btn" id="dlBtn">⬇ 下載 .txt</button>
       <span class="count" id="count"></span>
     </div>
-    <details class="deploy">
-      <summary>🚀 網頁做好了？部署到 GitHub Pages</summary>
-      <ol>
-        <li>請 AI 給你完整程式碼，用記事本貼上後存成 <code>index.html</code>（編碼選 UTF-8），先用瀏覽器打開確認。</li>
-        <li>登入 GitHub，右上角「＋」→ <b>New repository</b>，輸入名稱（建議英文，例如 <code>poem-quiz</code>），選 <b>Public</b>，按 <b>Create repository</b>。</li>
-        <li>在新的 repository 頁面點 <b>uploading an existing file</b>（或 <b>Add file → Upload files</b>），拖入 <code>index.html</code>，按 <b>Commit changes</b>。</li>
-        <li>進入 <b>Settings → Pages</b>，Source 選 <b>Deploy from a branch</b>，Branch 選 <b>main</b>、資料夾選 <b>/ (root)</b>，按 <b>Save</b>。</li>
-        <li>等 1～2 分鐘重新整理，頁面上方會出現網址：<code>https://你的帳號.github.io/repository名稱/</code>，把它分享給學生即可。</li>
-      </ol>
-      <div style="color:var(--muted);font-size:.84rem">之後要修改：在 repository 中點 <code>index.html</code> → 鉛筆圖示編輯，或重新上傳同名檔案覆蓋，幾分鐘後網址內容就會更新。</div>
-    </details>
+    <a class="to-deploy" href="#deploy">🚀 網頁做好了？查看部署流程（GitHub Pages／Google Sites）↓</a>
   </aside>
 </main>
+
+<section class="deploy" id="deploy" aria-labelledby="deploy-title">
+  <div class="deploy-box">
+    <h2 id="deploy-title">🚀 第四步：部署你的教學網頁</h2>
+    <p class="lead">AI 產生網頁之後，把它放到網路上，學生就能用網址或在學校網站中開啟。你可以選擇 GitHub Pages 或 Google Sites。</p>
+
+    <div class="prep">
+      <b>📄 部署前的準備（兩種方式都需要）</b>
+      <ol>
+        <li>在 AI 工具中，複製它產生的「完整」網頁程式碼（從 <code>&lt;!DOCTYPE html&gt;</code> 到 <code>&lt;/html&gt;</code>）。</li>
+        <li>打開記事本（Mac 請用「文字編輯」並切換成純文字），貼上後另存為 <code>index.html</code>，編碼選 <b>UTF-8</b>。</li>
+        <li>用瀏覽器開啟這個檔案，確認畫面、按鈕和題目都正常；有問題就回到 AI 要求修改。</li>
+      </ol>
+    </div>
+
+    <div class="compare">
+      <div class="cmp">
+        <h3>🐙 GitHub Pages</h3>
+        <ul>
+          <li class="good">得到獨立網址，學生點連結就能使用</li>
+          <li class="good">網頁所有功能（下載、錄音、複製等）都能正常運作</li>
+          <li class="care">需要註冊 GitHub 帳號，介面是英文</li>
+        </ul>
+      </div>
+      <div class="cmp">
+        <h3>🌐 Google Sites</h3>
+        <ul>
+          <li class="good">使用學校 Google 帳號，中文介面，容易上手</li>
+          <li class="good">可以和其他課程資料放在同一個網站，並限制只有校內帳號能看</li>
+          <li class="care">網頁放在嵌入框中執行，部分功能（錄音、複製到剪貼簿、下載檔案）可能受限制</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="dtabs" role="tablist">
+      <button type="button" role="tab" class="on" aria-selected="true" data-dtab="gh">🐙 GitHub Pages 流程</button>
+      <button type="button" role="tab" aria-selected="false" data-dtab="gs">🌐 Google Sites 流程</button>
+    </div>
+
+    <div class="dpanel on" id="dp-gh" role="tabpanel">
+      <ol class="flow">
+        <li><h4>註冊並登入 GitHub</h4><p>到 <code>github.com</code> 註冊帳號（只需做一次）。帳號名稱會成為網址的一部分，建議用英文小寫。</p></li>
+        <li><h4>建立新的 repository（專案）</h4><p>右上角「＋」→ <b>New repository</b>，輸入名稱（建議英文，例如 <code>poem-quiz</code>），選 <b>Public</b>，按 <b>Create repository</b>。</p></li>
+        <li><h4>上傳 index.html</h4><p>在新專案頁面點 <b>uploading an existing file</b>（或 <b>Add file → Upload files</b>），把 <code>index.html</code> 拖進去，按 <b>Commit changes</b>。</p></li>
+        <li><h4>開啟 GitHub Pages</h4><p>進入 <b>Settings → Pages</b>，Source 選 <b>Deploy from a branch</b>，Branch 選 <b>main</b>、資料夾選 <b>/ (root)</b>，按 <b>Save</b>。</p></li>
+        <li><h4>取得網址並分享</h4><p>等 1～2 分鐘後重新整理，頁面上方會出現網址：<code>https://你的帳號.github.io/專案名稱/</code>。貼到 Google Classroom 或做成 QR Code 給學生。</p></li>
+        <li><h4>之後要修改</h4><p>在專案中點 <code>index.html</code> → 鉛筆圖示直接編輯，或重新上傳同名檔案覆蓋。幾分鐘後網頁就會更新（看不到時按 Ctrl＋F5）。</p></li>
+      </ol>
+    </div>
+
+    <div class="dpanel" id="dp-gs" role="tabpanel">
+      <p class="method">方法 A：直接貼上程式碼（不需要 GitHub）</p>
+      <ol class="flow">
+        <li><h4>建立 Google 協作平台</h4><p>用學校 Google 帳號開啟 <code>sites.google.com</code>，按「＋」建立空白網站，或打開你原本的課程網站。</p></li>
+        <li><h4>插入「嵌入」</h4><p>在右側面板選「<b>插入</b>」→「<b>嵌入</b>」。</p></li>
+        <li><h4>貼上程式碼</h4><p>切換到「<b>嵌入程式碼</b>」分頁，貼上完整的網頁程式碼，按「<b>下一步</b>」確認預覽，再按「<b>插入</b>」。</p></li>
+        <li><h4>調整嵌入框大小</h4><p>拖曳嵌入框的邊角，把寬度拉滿、高度拉長，讓學生不用在小框裡捲動。可按右上角「預覽」（眼睛圖示）檢查電腦與手機的樣子。</p></li>
+        <li><h4>發布網站</h4><p>按右上角「<b>發布</b>」，設定網站網址；在「誰可以查看我的網站」按「管理」，可選擇只有校內帳號或所有人可看，再按「發布」。</p></li>
+        <li><h4>分享給學生</h4><p>複製已發布的網址，貼到 Google Classroom。之後修改：在編輯畫面點嵌入框 → 編輯（筆形圖示）→ 換上新程式碼 → 再按一次「發布」。</p></li>
+      </ol>
+      <div class="note">⚠️ 嵌入的網頁會在安全的「沙盒」中執行。如果錄音、複製到剪貼簿、下載作答紀錄等功能無法使用，或程式碼太長無法貼上，請改用下方的方法 B。</div>
+
+      <p class="method">方法 B：先部署到 GitHub Pages，再嵌入 Google Sites（功能最完整）</p>
+      <ol class="flow">
+        <li><h4>完成 GitHub Pages 部署</h4><p>依照「GitHub Pages 流程」取得 <code>https://你的帳號.github.io/專案名稱/</code> 網址。</p></li>
+        <li><h4>以網址嵌入</h4><p>在 Google Sites 選「插入」→「嵌入」→「<b>依網址</b>」，貼上 GitHub Pages 網址，顯示方式選「<b>整個網頁</b>」，按「插入」。</p></li>
+        <li><h4>調整大小並發布</h4><p>拉大嵌入框，按「發布」。另外也可以用「插入 → 按鈕」放一個連結，讓學生在新分頁開啟完整網頁。</p></li>
+      </ol>
+    </div>
+
+    <div class="check">
+      <h3>✅ 部署完成後的檢查清單</h3>
+      <label><input type="checkbox"> 用「無痕視窗」開啟網址，沒有登入也看得到（或確認校內帳號能看到）</label>
+      <label><input type="checkbox"> 用手機開啟，文字與按鈕大小適當</label>
+      <label><input type="checkbox"> 每個按鈕、題目、回饋都實際點過一次</label>
+      <label><input type="checkbox"> 網頁中沒有學生個資，學科內容已經自己確認正確</label>
+    </div>
+  </div>
+</section>
 
 <footer class="credit">
   <p>UDL 選項取自「UDL 設計工具箱」（臺師大教創中心陳佩英教授與優履團隊設計 2026，使用請引註）</p>
@@ -508,7 +608,7 @@ function buildPrompt(){
   L.push('# 技術規格（請務必遵守）');
   L.push([
     '- 只產生「一個」完整的 index.html 檔案，CSS 與 JavaScript 都寫在同一個檔案中。',
-    '- 不使用需要安裝的套件、不需要後端伺服器、不需要 API 金鑰，可以直接上傳到 GitHub Pages 使用。',
+    '- 不使用需要安裝的套件、不需要後端伺服器、不需要 API 金鑰，可以直接上傳到 GitHub Pages，或貼到 Google Sites 的「嵌入程式碼」中使用。',
     '- 不引用外部圖片或外部字型，圖示請使用 emoji、CSS 或內嵌 SVG。',
     '- 包含 <meta charset="UTF-8"> 與 viewport 設定，手機、平板、電腦都能正常瀏覽。',
     '- 介面文字使用正體中文（台灣用語）。',
@@ -618,6 +718,10 @@ $('#loadDemo').onclick = ()=>{
     express:['點選作答','文字輸入','自評表情','下載作答紀錄'] };
   notes={}; lastText=''; openIdx=0; refresh(); toast('已載入國文範例');
 };
+document.querySelectorAll('[data-dtab]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('[data-dtab]').forEach(x=>{const on=x===b; x.classList.toggle('on',on); x.setAttribute('aria-selected',on);});
+  document.querySelectorAll('.dpanel').forEach(p=>p.classList.toggle('on', p.id==='dp-'+b.dataset.dtab));
+}));
 $('#fab').onclick = ()=> $('#panel').scrollIntoView({behavior:'smooth'});
 
 renderTools(); renderSteps(); renderPrompt(false);
