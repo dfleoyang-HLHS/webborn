@@ -89,6 +89,8 @@
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#111827;color:#fff;padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:all .25s;z-index:50}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .fab{display:none}
+  footer.credit{max-width:1500px;margin:0 auto;padding:8px 24px 28px;text-align:center;color:var(--muted);font-size:.88rem;border-top:1px solid var(--line)}
+  @media (max-width: 960px){ footer.credit{padding:12px 14px 80px} }
 
   @media (max-width: 960px){
     main{grid-template-columns:1fr;padding:14px}
@@ -152,6 +154,10 @@
     </details>
   </aside>
 </main>
+
+<footer class="credit">
+  <p>UDL 選項取自「UDL 設計工具箱」（臺師大教創中心陳佩英教授與優履團隊設計 2026，使用請引註）</p>
+</footer>
 
 <button type="button" class="fab" id="fab">查看提示詞 ↓</button>
 <div class="toast" id="toast" role="status"></div>
